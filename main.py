@@ -1,27 +1,31 @@
+import time
+from random import randint
+
 from telethon.sync import TelegramClient, events
 from telethon.tl.functions.messages import (GetDialogsRequest,
+                                            GetStickerSetRequest,
                                             SendMessageRequest,
                                             SendVoteRequest)
 from telethon.tl.types import (InputPeerChannel, InputPeerChat, InputPeerEmpty,
                                InputPeerSelf, InputPeerUser)
+from telethon.types import InputStickerSetID
+
+from sercets import settings
 
 # Замените эти значения на свои
-api_id = ""
-api_hash = ""
-phone_number = ""
+api_id = settings.API_ID
+api_hash = settings.API_HASH
+phone_number = settings.PHONE_NUMBER
 
 # group_username = "что-то нужное и не очень"
 # group_username = "TestVote"
-group_username = "22919/22"
+chat_username = settings.CHAT_USERNAME
 
 msg_id = 12345  # ID сообщения с опросом
-option = (
-    b"3"  # Вариант, за который вы хотите проголосовать (например, 'A', 'B', 'C' и т.д.)
-)
 
-chat = -4616766306
+chat = 1232076882
 
-client = TelegramClient("session_name", api_id, api_hash)
+client = TelegramClient('session_name', api_id, api_hash)
 
 dialog_id = None
 
@@ -40,64 +44,78 @@ async def main():
     )
 
     for dialog in result.chats:
-        if dialog.title == group_username:
+        if dialog.title == chat_username:
             dialog_id = dialog.id
             print(dialog_id)
             # await client(SendMessageRequest(peer=dialog_id, message="Bot Test"))
             break
 
-    print("Dialog_Id:", dialog_id)
-    print("Chat_Id:", chat)
+    # print('Dialog_Id:', dialog_id)
+    # print('Chat_Id:', chat)
 
     # Get the last message
-    @client.on(events.NewMessage(chats=dialog_id))
+    @client.on(events.NewMessage(chats=1232076882))
     async def handler(event):
         await on_new_message(client, event, dialog_id)
 
-    await client.run_until_disconnected()
+    # await get_last_message(chat_id=1232076882)
+    await spam_xuilu(chat_id=1232076882)
+
+
+async def spam_xuilu(chat_id: int):
+    try:
+        sticker_set = await client(
+            GetStickerSetRequest(
+                stickerset=InputStickerSetID(
+                    id=1985518270899290119, access_hash=4466817708931364701
+                ),
+                hash=0,
+            )
+        )
+        for i in range(10):
+            await client.send_file(
+                chat_id, sticker_set.documents[randint(0, len(sticker_set.documents))]
+            )
+            time.sleep(0.5)
+    except Exception as ex:
+        print(ex)
+
+
+async def get_last_message(chat_id: int):
+    """Получает последнее сообщение из чата при запуске"""
+
+    try:
+        # Получаем последнее сообщение
+        async for message in client.iter_messages(chat_id, limit=1):
+            if message:
+                print('=' * 20)
+                # print(f'{message.text or "sticker" if message.sticker else "хз"}')
+                print(f'{message.text or message.sticker or "хз"}')
+                print(f'sender: {message.sender.first_name}')
+            else:
+                print('В чате нет сообщений')
+
+        return None
+
+    except Exception as e:
+        print(f'Ошибка при получении последнего сообщения: {e}')
+        return None
 
 
 async def on_new_message(client, event, dialog_id):
-    print(f"Новое сообщение от {event.chat_id}: {event.message.text}")
+    print(f'Новое сообщение от {event.chat_id}: {event.message.text}')
 
-    print(f"Сообщение в топике {event}")
+    print(f'Сообщение в топике {event}')
 
     messages = await client.get_messages(dialog_id, limit=1)
     if messages:
         last_message = messages[0]
         last_message_id = last_message.id
-        print(f"Last Message ID: {last_message.id}")
+        print(f'Last Message ID: {last_message.id}')
     else:
-        print("No messages found.")
+        print('No messages found.')
 
-    if event.chat_id == dialog_id:
-        print("Сообщение пришло нужное кароче")
-        print("Dialog_Id:", dialog_id)
-    try:
-        await client(
-            SendVoteRequest(peer=dialog_id, msg_id=last_message_id, options=[option])
-        )
-        # await client(
-        #     SendMessageRequest(
-        #         peer=dialog_id,
-        #         message="4 тема: Владислав (который Долгополов), Милена, Саша",
-        #     )
-        # )
-        await client.send_message(
-            entity=dialog_id,
-            reply_to=last_message_id,
-            message="4 тема: Владислав (который Долгополов), Милена, Саша",
-            # message="Тестовый ответ",
-        )
-    except:
-        print("Не голосование")
-
-
-# async def main():
-#     client.start()
-#     async for dialog in client.iter_dialogs():
-#         if dialog.name == "TestVote":
-#             print(dialog.id)
+    return
 
 
 with client:
