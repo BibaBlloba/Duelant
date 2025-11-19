@@ -1,3 +1,4 @@
+import asyncio
 import time
 from random import randint
 
@@ -50,16 +51,14 @@ async def main():
             # await client(SendMessageRequest(peer=dialog_id, message="Bot Test"))
             break
 
-    # print('Dialog_Id:', dialog_id)
-    # print('Chat_Id:', chat)
-
     # Get the last message
     @client.on(events.NewMessage(chats=1232076882))
     async def handler(event):
         await on_new_message(client, event, dialog_id)
 
     # await get_last_message(chat_id=1232076882)
-    await spam_xuilu(chat_id=1232076882)
+    # await spam_xuilu(chat_id=1232076882)
+    await spamovaya_bomba(chat_id=8155260556, speed=1)
 
 
 async def spam_xuilu(chat_id: int):
@@ -74,9 +73,51 @@ async def spam_xuilu(chat_id: int):
         )
         for i in range(10):
             await client.send_file(
-                chat_id, sticker_set.documents[randint(0, len(sticker_set.documents))]
+                chat_id,
+                sticker_set.documents[randint(0, len(sticker_set.documents) - 1)],
             )
             time.sleep(0.5)
+    except Exception as ex:
+        print(ex)
+
+
+async def spamovaya_bomba(chat_id: int, speed: int):
+    try:
+        sticker_set = await client(
+            GetStickerSetRequest(
+                stickerset=InputStickerSetID(
+                    id=1985518270899290119, access_hash=4466817708931364701
+                ),
+                hash=0,
+            )
+        )
+        sent_messages = []
+        for i in range(20):
+            message = await client.send_file(
+                chat_id,
+                sticker_set.documents[randint(0, len(sticker_set.documents) - 1)],
+            )
+            sent_messages.append(message)
+
+        time.sleep(2)
+        n = len(sent_messages)
+        middle = n // 2
+        delay = speed * 0.05
+
+        await sent_messages[middle].delete()
+        await asyncio.sleep(delay)
+
+        for offset in range(1, middle + 1):
+            # Справа от центра
+            if middle + offset < n:
+                await sent_messages[middle + offset].delete()
+                await asyncio.sleep(delay)
+
+            # Слева от центра
+            if middle - offset >= 0:
+                await sent_messages[middle - offset].delete()
+                await asyncio.sleep(delay)
+
     except Exception as ex:
         print(ex)
 
